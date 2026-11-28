@@ -82,6 +82,8 @@ pub enum Outcome<R> {
 #[serde(bound(deserialize = "R: Deserialize<'de>"))]
 struct RawResponse<R> {
     jsonrpc: Version,
+    // `Option` alone would read a missing `id` as `null`, but JSON-RPC requires the member.
+    #[serde(deserialize_with = "Option::deserialize")]
     id: Option<RequestId>,
     // `Option` alone would read `"result": null` as a missing result.
     #[serde(default, deserialize_with = "present")]
@@ -253,6 +255,18 @@ mod tests {
     fn rejects_a_response_with_neither_a_result_nor_an_error() {
         // Arrange
         let message = json!({ "jsonrpc": "2.0", "id": 1 });
+
+        // Act
+        let actual = serde_json::from_value::<Response>(message);
+
+        // Assert
+        assert!(actual.is_err());
+    }
+
+    #[test]
+    fn rejects_a_response_without_an_id() {
+        // Arrange
+        let message = json!({ "jsonrpc": "2.0", "result": {} });
 
         // Act
         let actual = serde_json::from_value::<Response>(message);
