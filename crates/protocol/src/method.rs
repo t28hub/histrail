@@ -4,6 +4,7 @@ use schemars::{JsonSchema, Schema, SchemaGenerator};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
+use crate::jsonrpc::{Params, Request, Response};
 use crate::pages;
 
 /// The kind of client, taken from the transport a request arrived on so it cannot be faked.
@@ -13,6 +14,18 @@ pub enum ClientKind {
     Extension,
 }
 
+/// A type exportable to TypeScript when the `typescript` feature is on, and any type otherwise.
+#[cfg(feature = "typescript")]
+pub trait TypeScript: ts_rs::TS + 'static {}
+#[cfg(feature = "typescript")]
+impl<T: ts_rs::TS + 'static> TypeScript for T {}
+
+/// A type exportable to TypeScript when the `typescript` feature is on, and any type otherwise.
+#[cfg(not(feature = "typescript"))]
+pub trait TypeScript {}
+#[cfg(not(feature = "typescript"))]
+impl<T> TypeScript for T {}
+
 /// A request method, tying its name to its params and result.
 pub trait Method {
     /// The `method` member, such as `pages/ingest`.
@@ -20,9 +33,9 @@ pub trait Method {
     /// The kinds of client allowed to call the method.
     const CLIENTS: &'static [ClientKind];
     /// The params without `_meta`, which [`crate::jsonrpc::Params`] adds.
-    type Params: Serialize + DeserializeOwned + JsonSchema;
+    type Params: Serialize + DeserializeOwned + JsonSchema + TypeScript;
     /// The result of a successful call.
-    type Result: Serialize + DeserializeOwned + JsonSchema;
+    type Result: Serialize + DeserializeOwned + JsonSchema + TypeScript;
 }
 
 /// What [`METHODS`] records about a [`Method`].
@@ -32,22 +45,57 @@ pub struct MethodInfo {
     pub name: &'static str,
     /// [`Method::CLIENTS`].
     pub clients: &'static [ClientKind],
-    /// Writes the schema of [`Method::Params`].
-    pub params_schema: fn(&mut SchemaGenerator) -> Schema,
-    /// Writes the schema of [`Method::Result`].
-    pub result_schema: fn(&mut SchemaGenerator) -> Schema,
+    /// Builds the schema of a whole request, with `_meta` in its params.
+    pub request_schema: fn(&mut SchemaGenerator) -> Schema,
+    /// Builds the schema of a whole response.
+    pub response_schema: fn(&mut SchemaGenerator) -> Schema,
+    /// Exports [`Method::Params`] and [`Method::Result`] to TypeScript, with the types they use, and returns them.
+    #[cfg(feature = "typescript")]
+    pub export_typescript: fn(&ts_rs::Config) -> Result<[ExportedType; 2], ts_rs::ExportError>,
+}
+
+/// A type exported to TypeScript, as another file refers to it.
+#[cfg(feature = "typescript")]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExportedType {
+    /// The type as TypeScript writes it, such as `IngestParams`.
+    pub name: String,
+    /// The file that declares it, relative to the output directory, or `None` for a built-in type such as `null`.
+    pub path: Option<std::path::PathBuf>,
 }
 
 impl MethodInfo {
-    /// Records `M`.
+    /// Records the name, clients, schemas and TypeScript export of `M`.
     #[must_use]
     pub const fn of<M: Method>() -> Self {
         Self {
             name: M::NAME,
             clients: M::CLIENTS,
-            params_schema: M::Params::json_schema,
-            result_schema: M::Result::json_schema,
+            request_schema: Request::<Params<M::Params>>::json_schema,
+            response_schema: Response::<M::Result>::json_schema,
+            #[cfg(feature = "typescript")]
+            export_typescript: export_typescript::<M>,
         }
+    }
+}
+
+/// Exports the params and result of `M` to TypeScript and returns them.
+#[cfg(feature = "typescript")]
+fn export_typescript<M: Method>(
+    config: &ts_rs::Config,
+) -> Result<[ExportedType; 2], ts_rs::ExportError> {
+    use ts_rs::TS as _;
+    M::Params::export_all(config)?;
+    M::Result::export_all(config)?;
+    Ok([exported::<M::Params>(config), exported::<M::Result>(config)])
+}
+
+/// Describes `T` as another TypeScript file refers to it.
+#[cfg(feature = "typescript")]
+fn exported<T: ts_rs::TS + 'static>(config: &ts_rs::Config) -> ExportedType {
+    ExportedType {
+        name: T::name(config),
+        path: T::output_path(),
     }
 }
 

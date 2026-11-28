@@ -1,11 +1,16 @@
 //! The JSON-RPC 2.0 envelope shared by every method.
 
-use schemars::JsonSchema;
+use schemars::{JsonSchema, Schema};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 /// The `jsonrpc` member, which JSON-RPC 2.0 requires to be exactly `"2.0"`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[cfg_attr(
+    feature = "typescript",
+    derive(ts_rs::TS),
+    ts(export_to = "jsonrpc.ts")
+)]
 pub enum Version {
     /// JSON-RPC 2.0.
     #[default]
@@ -15,6 +20,11 @@ pub enum Version {
 
 /// Matches a response to its request.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[cfg_attr(
+    feature = "typescript",
+    derive(ts_rs::TS),
+    ts(export_to = "jsonrpc.ts")
+)]
 #[serde(untagged)]
 pub enum RequestId {
     /// An integer ID.
@@ -23,8 +33,13 @@ pub enum RequestId {
     String(String),
 }
 
-/// A request that expects a response, with `P` left as [`Value`] to read the method first.
+/// A request that expects a response, with `P` left as any JSON to read the method first.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[cfg_attr(
+    feature = "typescript",
+    derive(ts_rs::TS),
+    ts(export_to = "jsonrpc.ts")
+)]
 pub struct Request<P = Value> {
     /// Always `"2.0"`.
     pub jsonrpc: Version,
@@ -38,6 +53,13 @@ pub struct Request<P = Value> {
 
 /// A method's params with the metadata every request carries.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[cfg_attr(
+    feature = "typescript",
+    derive(ts_rs::TS),
+    ts(export_to = "jsonrpc.ts")
+)]
+// Inlined into each request, since one shared definition cannot hold every method's params.
+#[schemars(inline)]
 pub struct Params<P> {
     /// Metadata about the request itself.
     #[serde(rename = "_meta")]
@@ -49,14 +71,25 @@ pub struct Params<P> {
 
 /// Metadata in `params._meta`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[cfg_attr(
+    feature = "typescript",
+    derive(ts_rs::TS),
+    ts(export_to = "jsonrpc.ts")
+)]
 #[serde(rename_all = "camelCase")]
 pub struct RequestMeta {
     /// The protocol version the request was written for.
     pub protocol_version: String,
 }
 
-/// The reply to a [`Request`], with `R` left as [`Value`] to relay it without reading it.
+/// The reply to a request, with `R` left as any JSON to relay it without reading it.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
+#[cfg_attr(
+    feature = "typescript",
+    derive(ts_rs::TS),
+    ts(export_to = "jsonrpc.ts")
+)]
+#[schemars(transform = require_id)]
 pub struct Response<R = Value> {
     /// Always `"2.0"`.
     pub jsonrpc: Version,
@@ -67,13 +100,28 @@ pub struct Response<R = Value> {
     pub outcome: Outcome<R>,
 }
 
+/// Requires `id` in the schema of a response, since `#[schemars(required)]` would also drop its `null`.
+fn require_id(schema: &mut Schema) {
+    if let Some(Value::Array(required)) = schema.get_mut("required") {
+        required.push("id".into());
+    }
+}
+
 /// Whether a request succeeded.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[cfg_attr(
+    feature = "typescript",
+    derive(ts_rs::TS),
+    ts(export_to = "jsonrpc.ts")
+)]
 #[serde(rename_all = "lowercase")]
 pub enum Outcome<R> {
     /// The method's result.
+    // A flattened variant leaves other members open, so the schema forbids the other one by name.
+    #[schemars(extend("not" = { "required": ["error"] }))]
     Result(R),
     /// Why the request failed.
+    #[schemars(extend("not" = { "required": ["result"] }))]
     Error(ErrorObject),
 }
 
@@ -127,18 +175,29 @@ where
 
 /// The `error` member of a failed response.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[cfg_attr(
+    feature = "typescript",
+    derive(ts_rs::TS),
+    ts(export_to = "jsonrpc.ts")
+)]
 pub struct ErrorObject {
-    /// One of the codes in [`error_code`].
+    /// A JSON-RPC error code, or one Histrail defines such as `-32022`.
     pub code: i32,
     /// A short description of the error.
     pub message: String,
     /// Details whose shape depends on `code`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "typescript", ts(type = "unknown"))]
     pub data: Option<Value>,
 }
 
-/// The `data` of an [`error_code::UNSUPPORTED_PROTOCOL_VERSION`] error.
+/// The `data` of an error with code `-32022`, for an unsupported protocol version.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[cfg_attr(
+    feature = "typescript",
+    derive(ts_rs::TS),
+    ts(export_to = "jsonrpc.ts")
+)]
 pub struct UnsupportedProtocolVersionData {
     /// The versions the receiver accepts, newest first.
     pub supported: Vec<String>,

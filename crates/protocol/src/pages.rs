@@ -16,8 +16,9 @@ impl Method for Ingest {
     type Result = IngestResult;
 }
 
-/// The params of [`Ingest`], one page as the user saw it.
+/// The params of `pages/ingest`, one page as the user saw it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export_to = "pages.ts"))]
 #[serde(rename_all = "camelCase")]
 pub struct IngestParams {
     /// The page's URL after redirects and history changes.
@@ -32,8 +33,9 @@ pub struct IngestParams {
     pub text: String,
 }
 
-/// The result of [`Ingest`], empty so fields can be added later.
+/// The result of `pages/ingest`, empty so fields can be added later.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(export_to = "pages.ts"))]
 pub struct IngestResult {}
 
 #[cfg(test)]
