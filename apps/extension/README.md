@@ -2,6 +2,11 @@
 
 The browser extension for Histrail, a local search engine for your browsing history.
 
+## Requirements
+
+- Chrome 120 or later
+- Firefox 140 or later
+
 ## Development
 
 ### Prerequisites
@@ -29,8 +34,7 @@ just setup
 
 1. Run `just dev-extension-firefox`.
 2. Open `about:debugging#/runtime/this-firefox`.
-3. Click **Load Temporary Add-on** and select
-   `apps/extension/.output/firefox-mv3-dev/manifest.json`.
+3. Click **Load Temporary Add-on** and select `apps/extension/.output/firefox-mv3-dev/manifest.json`.
 
 ## Layout
 
