@@ -109,11 +109,13 @@ gen:
     cargo run --quiet -p histrail-codegen -- packages/protocol
     pnpm exec biome check --write --linter-enabled=false packages/protocol
 
-# Check that generated files are up to date
+# Check that generated files are up to date, without writing to them
 [group('gen')]
-gen-check: gen
-    git diff --exit-code -- packages/protocol
-    test -z "$(git status --porcelain --untracked-files=all -- packages/protocol)"
+gen-check:
+    cargo run --quiet -p histrail-codegen -- target/gen-check
+    pnpm exec biome check --write --linter-enabled=false --vcs-use-ignore-file=false target/gen-check
+    diff -r target/gen-check/schemas packages/protocol/schemas
+    diff -r target/gen-check/src packages/protocol/src
 
 # Run an end-to-end test suite
 [group('test')]
