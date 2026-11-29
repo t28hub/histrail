@@ -342,6 +342,15 @@ importers:
         specifier: 'catalog:'
         version: 5.1.0(@types/node@26.6.6)(happy-dom@21.0.4)(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0))
 
+  packages/protocol:
+    devDependencies:
+      '@histrail/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+
   packages/tsconfig:
     dependencies:
       '@tsconfig/node26':

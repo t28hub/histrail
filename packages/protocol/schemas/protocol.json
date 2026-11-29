@@ -1,0 +1,189 @@
+{
+  "$defs": {
+    "ErrorObject": {
+      "description": "The `error` member of a failed response.",
+      "properties": {
+        "code": {
+          "description": "A JSON-RPC error code, or one Histrail defines such as `-32022`.",
+          "format": "int32",
+          "type": "integer"
+        },
+        "data": {
+          "description": "Details whose shape depends on `code`."
+        },
+        "message": {
+          "description": "A short description of the error.",
+          "type": "string"
+        }
+      },
+      "required": ["code", "message"],
+      "type": "object"
+    },
+    "IngestResult": {
+      "description": "The result of `pages/ingest`, empty so fields can be added later.",
+      "type": "object"
+    },
+    "PagesIngestRequest": {
+      "description": "A `pages/ingest` request.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId",
+          "description": "Echoed in the response."
+        },
+        "jsonrpc": {
+          "$ref": "#/$defs/Version",
+          "description": "Always `\"2.0\"`."
+        },
+        "method": {
+          "const": "pages/ingest"
+        },
+        "params": {
+          "description": "The method's params.",
+          "properties": {
+            "_meta": {
+              "$ref": "#/$defs/RequestMeta",
+              "description": "Metadata about the request itself."
+            },
+            "canonicalUrl": {
+              "description": "The absolute URL in the page's `<link rel=\"canonical\">`, or `null` when there is none.",
+              "type": ["string", "null"]
+            },
+            "lang": {
+              "description": "The page's `lang` attribute, or `null` when it is empty.",
+              "type": ["string", "null"]
+            },
+            "text": {
+              "description": "The text the user saw.",
+              "type": "string"
+            },
+            "title": {
+              "description": "The page's title, or an empty string when it has none.",
+              "type": "string"
+            },
+            "url": {
+              "description": "The page's URL after redirects and history changes.",
+              "type": "string"
+            }
+          },
+          "required": ["_meta", "url", "title", "text"],
+          "type": "object"
+        }
+      },
+      "required": ["jsonrpc", "id", "method", "params"],
+      "type": "object"
+    },
+    "PagesIngestResponse": {
+      "description": "The response to a `pages/ingest` request.",
+      "oneOf": [
+        {
+          "description": "The method's result.",
+          "not": {
+            "required": ["error"]
+          },
+          "properties": {
+            "result": {
+              "$ref": "#/$defs/IngestResult"
+            }
+          },
+          "required": ["result"],
+          "type": "object"
+        },
+        {
+          "description": "Why the request failed.",
+          "not": {
+            "required": ["result"]
+          },
+          "properties": {
+            "error": {
+              "$ref": "#/$defs/ErrorObject"
+            }
+          },
+          "required": ["error"],
+          "type": "object"
+        }
+      ],
+      "properties": {
+        "id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RequestId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The request's ID, or `null` when the request was too malformed to read one."
+        },
+        "jsonrpc": {
+          "$ref": "#/$defs/Version",
+          "description": "Always `\"2.0\"`."
+        }
+      },
+      "required": ["jsonrpc", "id"],
+      "type": "object"
+    },
+    "RequestId": {
+      "anyOf": [
+        {
+          "description": "An integer ID.",
+          "format": "int64",
+          "type": "integer"
+        },
+        {
+          "description": "A string ID.",
+          "type": "string"
+        }
+      ],
+      "description": "Matches a response to its request."
+    },
+    "RequestMeta": {
+      "description": "Metadata in `params._meta`.",
+      "properties": {
+        "protocolVersion": {
+          "description": "The protocol version the request was written for.",
+          "type": "string"
+        }
+      },
+      "required": ["protocolVersion"],
+      "type": "object"
+    },
+    "UnsupportedProtocolVersionData": {
+      "description": "The `data` of an error with code `-32022`, for an unsupported protocol version.",
+      "properties": {
+        "requested": {
+          "description": "The version the request named.",
+          "type": "string"
+        },
+        "supported": {
+          "description": "The versions the receiver accepts, newest first.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": ["supported", "requested"],
+      "type": "object"
+    },
+    "Version": {
+      "description": "The `jsonrpc` member, which JSON-RPC 2.0 requires to be exactly `\"2.0\"`.",
+      "oneOf": [
+        {
+          "const": "2.0",
+          "description": "JSON-RPC 2.0.",
+          "type": "string"
+        }
+      ]
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/PagesIngestRequest"
+    },
+    {
+      "$ref": "#/$defs/PagesIngestResponse"
+    }
+  ],
+  "title": "Message"
+}

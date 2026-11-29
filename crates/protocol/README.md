@@ -59,4 +59,4 @@ if request.method == Ingest::NAME {
 
 ## Adding a method
 
-Implement `Method` for a new type and add it to `METHODS`, so generated schemas include it.
+Implement `Method` for a new type, export its params and result to their module's file with `ts(export_to = "<module>.ts")`, add it to `METHODS`, and run `just gen` to update the schema and the TypeScript in [`@histrail/protocol`](../../packages/protocol).

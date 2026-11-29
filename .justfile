@@ -105,11 +105,15 @@ test-ts:
 
 # Generate schemas and types from histrail-protocol
 [group('gen')]
-gen: (_todo "gen")
+gen:
+    cargo run --quiet -p histrail-codegen -- packages/protocol
+    pnpm exec biome check --write --linter-enabled=false packages/protocol
 
 # Check that generated files are up to date
 [group('gen')]
-gen-check: (_todo "gen-check")
+gen-check: gen
+    git diff --exit-code -- packages/protocol
+    test -z "$(git status --porcelain --untracked-files=all -- packages/protocol)"
 
 # Run an end-to-end test suite
 [group('test')]

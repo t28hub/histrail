@@ -6,14 +6,14 @@ them on the user's machine, and the GUI, the CLI and an MCP server search them.
 Nothing leaves the machine.
 
 > **Histrail is partially implemented.** The Cargo workspace includes
-> `histrail-protocol`, `histrail-core` and `histrail-desktop` (`apps/desktop/src-tauri`).
+> `histrail-protocol`, `histrail-core`, `histrail-codegen` and `histrail-desktop` (`apps/desktop/src-tauri`).
 > The pnpm workspace includes the root, the desktop frontend (`apps/desktop`),
 > the browser extension (`apps/extension`), typed runtime messaging for browser
-> extensions (`packages/messaging`) and the shared TypeScript configs
-> (`packages/tsconfig`).
+> extensions (`packages/messaging`), the types generated from `histrail-protocol`
+> (`packages/protocol`) and the shared TypeScript configs (`packages/tsconfig`).
 > `fixtures/` and `docs/` do not exist yet.
-> The `.justfile` defines every recipe, but `gen`, `gen-check`, `e2e`, `eval`,
-> `bench` and `guard` fail with "not implemented yet" until their tooling exists,
+> The `.justfile` defines every recipe, but `e2e`, `eval`, `bench` and `guard`
+> fail with "not implemented yet" until their tooling exists,
 > so `just verify` cannot pass. The repository map below shows the target layout.
 > Until `docs/design/` exists, the task is the whole spec.
 
@@ -87,6 +87,7 @@ crates/                Rust libraries and Rust-only binaries
   cli/                 the CLI and `histrail mcp`, published as `histrail`
   proxy/               stateless Native Messaging relay
   eval/                search quality harness behind `just eval`
+  codegen/             writes the schema and TypeScript from protocol, behind `just gen`
   test-support/        temp DBs, fixtures, fake clock (dev-dependency only)
 apps/                  what users install
   desktop/src/         desktop UI (TypeScript)

@@ -103,6 +103,35 @@ jobs:
       - name: Check dependency licenses and advisories
         run: just deny
 
+  check-gen:
+    name: check | gen
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust toolchain
+        run: rustup toolchain install
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6.1.1
+        with:
+          cache: true
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Install just
+        uses: taiki-e/install-action@v2.90.5
+        with:
+          tool: just@${{ env.JUST_VERSION }}
+
+      - name: Check generated files
+        run: just gen-check
+
   check-leaks:
     name: check | leaks
     runs-on: ubuntu-latest
