@@ -17,7 +17,7 @@
     "@histrail/tsconfig": "workspace:*",
     "@types/node": "26.6.6",
     "lefthook": "2.2.2",
-    "tombi": "1.11.2",
+    "tombi": "1.11.3",
     "typescript": "catalog:"
   },
   "devEngines": {
